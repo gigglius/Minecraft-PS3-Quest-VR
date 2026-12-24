@@ -1,11 +1,29 @@
 # Quest 3 port status
 
-Date: 2026-12-24
+Last reviewed: 2026-12-24
 
-This repository is a fork of Noext/mc-ps3-port. Upstream main is retained unchanged; Quest work is isolated on vr/quest3-android-foundation.
+## Completed
 
-Added: Android Gradle application skeleton for arm64-v8a, NativeActivity entry point, runtime OpenXR loader discovery probe, GitHub Actions bootstrap APK workflow, and port/testing documentation.
+- [x] Separate fork from Project Creeper; upstream files/history retained.
+- [x] Isolated `vr/quest3-android-foundation` branch.
+- [x] Android NativeActivity ARM64 bootstrap project.
+- [x] OpenXR loader discovery and extension-enumeration probe.
+- [x] GitHub Actions bootstrap APK workflow.
+- [x] Repository audit: confirmed the ps3base runtime source is absent from this checkout and documented the verified desktop assumptions and blockers in [QUEST3-RUNTIME-AUDIT.md](QUEST3-RUNTIME-AUDIT.md).
 
-Not implemented: OpenXR instance/system/session, OpenXR Vulkan enable2 integration, RSX/Vulkan device and queue adaptation, stereo eye rendering, head-pose camera injection, Touch controller mapping, or Android ARM64 build of the PS3 runtime/lifted game.
+## Not completed
 
-Next engineering task: audit third_party/ps3base, generated PPU/SPU code, SDL3 and Vulkan integration. Do not merge this foundation into upstream main until CI and review pass.
+- [ ] Verify CI and install the bootstrap on Quest 3.
+- [ ] Restore/pin ps3base runtime source and inspect its Vulkan backend.
+- [ ] Inventory x86-64-only dependencies and compiler assumptions in the runtime source.
+- [ ] Port runtime and generated PPU/SPU code to ARM64.
+- [ ] Create a real OpenXR instance/system/session and handle Android lifecycle.
+- [ ] Connect Vulkan using Quest runtime requirements and runtime-compatible device/queue.
+- [ ] Create OpenXR eye swapchains and render the Minecraft world independently for both eyes.
+- [ ] Controller input, in-game VR camera/UI, Quest 3 performance and hardware validation.
+
+## Build boundary
+
+The current CI workflow builds only the Android/OpenXR discovery bootstrap, not Minecraft. The current Android native code does not create an OpenXR session or Vulkan swapchains. No playable Minecraft APK is available from this branch yet. Game code, keys, firmware and assets remain user-supplied and are excluded from CI.
+
+See [QUEST3-ANDROID-PORT.md](QUEST3-ANDROID-PORT.md) for the architecture and [QUEST3-RUNTIME-AUDIT.md](QUEST3-RUNTIME-AUDIT.md) for source-level findings.
