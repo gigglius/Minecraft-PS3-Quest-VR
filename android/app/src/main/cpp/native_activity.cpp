@@ -11,9 +11,12 @@ void inspect_openxr_loader() {
     void* loader = dlopen("libopenxr_loader.so", RTLD_NOW | RTLD_LOCAL);
     if (!loader) { __android_log_print(ANDROID_LOG_WARN, kTag, "OpenXR loader unavailable: %s", dlerror()); return; }
     auto get_proc_addr = reinterpret_cast<PFN_xrGetInstanceProcAddr>(dlsym(loader, "xrGetInstanceProcAddr"));
-    if (!get_proc_addr) { log_info("Loader found, but xrGetInstanceProcAddr is missing."); dlclose(loader); return; }
+    if (!get_proc_addr) { log_info("Loader found, but xrGetInstanceProcAddr is missing."); return; }
+    PFN_xrEnumerateInstanceExtensionProperties enumerate_extensions = nullptr;
+    const XrResult lookup = get_proc_addr(XR_NULL_HANDLE, "xrEnumerateInstanceExtensionProperties", reinterpret_cast<PFN_xrVoidFunction*>(&enumerate_extensions));
+    if (XR_FAILED(lookup) || !enumerate_extensions) { __android_log_print(ANDROID_LOG_WARN, kTag, "Could not resolve extension enumeration: %d", static_cast<int>(lookup)); return; }
     uint32_t count = 0;
-    const XrResult result = xrEnumerateInstanceExtensionProperties(nullptr, 0, &count, nullptr);
+    const XrResult result = enumerate_extensions(nullptr, 0, &count, nullptr);
     if (XR_SUCCEEDED(result)) __android_log_print(ANDROID_LOG_INFO, kTag, "OpenXR loader ready; extensions: %u", count);
     else __android_log_print(ANDROID_LOG_WARN, kTag, "OpenXR extension probe returned %d", static_cast<int>(result));
     // Keep the loader resident for the activity lifetime.
