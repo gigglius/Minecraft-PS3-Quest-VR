@@ -41,3 +41,26 @@ The Android CMake target builds only `native_activity.cpp` and links Android/log
 ## Explicit non-claims
 
 No ps3base source audit, runtime ARM64 port, real OpenXR session, Quest Vulkan interop, or Minecraft stereo rendering has been completed in this change. The existing bootstrap remains a loader-discovery probe only. No playable APK is claimed.
+
+
+## Upstream ps3base lineage reference (not the missing fork checkout)
+
+The Project Creeper README identifies `snuri00/GoWA-pc` as the generic runtime source. Its public `main` tree was inspected as a reference. Because the exact forked `third_party/ps3base` revision is absent from this branch, these are **upstream-lineage findings**, not claims that the same files or revisions are present locally.
+
+- Upstream `CMakeLists.txt` sets `-march=x86-64-v3` in `GOWA_ARCH_FLAGS` and applies those flags to runtime, generated PPU, generated SPU, and related targets. It also builds Volk with `VK_NO_PROTOTYPES`, uses SDL3 for non-Windows builds, and links pthread/dl.
+- Upstream `runtime/src/gpu/rsx_renderer.cpp` includes `<immintrin.h>`, `<x86intrin.h>` (non-Windows), and renderer code uses x86 intrinsic facilities. Upstream `runtime/src/ppu_ops.cpp` includes `<immintrin.h>` and uses `_mm_pause()`.
+- Upstream `runtime/src/spu/edge/spu_float.h` is explicitly x86 SIMD code: it includes `<immintrin.h>`, represents vectors as `__m128`/`__m128i`, and calls SSE/AVX intrinsics including `_mm_fmadd_ps`, `_mm_shuffle_epi8`, and `_mm_testz_si128`. This needs a separately validated ARM NEON implementation or a scalar fallback preserving PS3 floating-point edge semantics; simply removing the architecture flag is not a port.
+- Upstream `runtime/src/host.cpp` includes `<x86intrin.h>` and Linux facilities such as `linux/futex.h`, `sys/mman.h`, `pthread.h`, and `sched.h`. Android needs an explicit host implementation or carefully verified Android-compatible paths for these facilities.
+- Upstream `runtime/src/gpu/presenter.cpp` has a desktop presenter state containing an SDL window, `VkSurfaceKHR`, `VkSwapchainKHR`, swapchain images, and acquire/render semaphores. That is not an OpenXR presenter. Quest needs OpenXR Vulkan requirements queried before device creation, an OpenXR-compatible Vulkan device/queue, and OpenXR-owned per-view swapchain images.
+- Upstream `runtime/src/gpu/vk_context.h` stores a physical device, device, queue, and queue-family index in `VkCtx`. The exact initialization and ownership path must be inspected in the fork before adapting it; do not create a second unrelated Vulkan device and assume it can submit the game's command buffers.
+
+Reference files (upstream public source):
+- `https://github.com/snuri00/GoWA-pc/blob/main/CMakeLists.txt`
+- `https://github.com/snuri00/GoWA-pc/blob/main/runtime/src/gpu/rsx_renderer.cpp`
+- `https://github.com/snuri00/GoWA-pc/blob/main/runtime/src/gpu/presenter.cpp`
+- `https://github.com/snuri00/GoWA-pc/blob/main/runtime/src/gpu/vk_context.h`
+- `https://github.com/snuri00/GoWA-pc/blob/main/runtime/src/host.cpp`
+- `https://github.com/snuri00/GoWA-pc/blob/main/runtime/src/ppu_ops.cpp`
+- `https://github.com/snuri00/GoWA-pc/blob/main/runtime/src/spu/edge/spu_float.h`
+
+The precise fork revision and any Project Creeper patches may differ. Before code-porting these files, restore the exact ps3base checkout and diff it against its upstream base.
